@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Explorer</title>
+    <!-- Google Fonts: Outfit and Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Main Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+    <div class="bg-glow bg-glow-3"></div>
+
+    <div class="app-container">
+        <!-- Header Section -->
+        <header class="app-header">
+            <div class="header-main">
+                <div class="logo-area">
+                    <div class="bq-logo">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M19 3H5C3.9 3 3 3.9 3 5V19C3 20.1 3.9 21 5 21H19C20.1 21 21 20.1 21 19V5C21 3.9 20.1 3 19 3ZM9 17H7V10H9V17ZM13 17H11V7H13V17ZM17 17H15V13H17V17Z" fill="url(#bq-gradient)"/>
+                            <defs>
+                                <linearGradient id="bq-gradient" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse">
+                                    <stop stop-color="#4285F4"/>
+                                    <stop offset="0.5" stop-color="#34A853"/>
+                                    <stop offset="1" stop-color="#FBBC05"/>
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                    </div>
+                    <div class="brand-text">
+                        <h1>BigQuery</h1>
+                        <span class="badge-accent">Release Notes</span>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <div class="last-sync-text" id="lastSyncText">Syncing...</div>
+                    <button class="btn btn-refresh" id="refreshBtn" title="Refresh Release Notes">
+                        <svg class="icon-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+                        </svg>
+                        <span>Sync Now</span>
+                    </button>
+                </div>
+            </div>
+            <p class="subtitle">Explore the latest updates, features, and deprecations from Google Cloud BigQuery.</p>
+        </header>
+
+        <!-- Filters & Search Toolbar -->
+        <div class="toolbar">
+            <div class="search-box">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" id="searchInput" placeholder="Search updates, keywords, or release dates...">
+            </div>
+            
+            <div class="tags-filter-container">
+                <span class="filter-label">Filter:</span>
+                <div class="filter-tags" id="filterTags">
+                    <button class="filter-tag-btn active" data-tag="all">All Updates</button>
+                    <button class="filter-tag-btn" data-tag="Feature">Features</button>
+                    <button class="filter-tag-btn" data-tag="Changed">Changed</button>
+                    <button class="filter-tag-btn" data-tag="Deprecated">Deprecated</button>
+                    <button class="filter-tag-btn" data-tag="Fixed">Fixed</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Release Notes Feed -->
+        <main class="feed-section">
+            <div class="loading-state" id="loadingState">
+                <!-- Skeleton cards -->
+                <div class="skeleton-card">
+                    <div class="skeleton-header"></div>
+                    <div class="skeleton-body"></div>
+                    <div class="skeleton-body short"></div>
+                    <div class="skeleton-footer"></div>
+                </div>
+                <div class="skeleton-card">
+                    <div class="skeleton-header"></div>
+                    <div class="skeleton-body"></div>
+                    <div class="skeleton-body short"></div>
+                    <div class="skeleton-footer"></div>
+                </div>
+                <div class="skeleton-card">
+                    <div class="skeleton-header"></div>
+                    <div class="skeleton-body"></div>
+                    <div class="skeleton-body short"></div>
+                    <div class="skeleton-footer"></div>
+                </div>
+            </div>
+
+            <div class="empty-state hidden" id="emptyState">
+                <div class="empty-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="8" y1="12" x2="16" y2="12"></line>
+                    </svg>
+                </div>
+                <h3>No release notes found</h3>
+                <p>Try refining your search or tag filters.</p>
+            </div>
+
+            <div class="notes-grid" id="notesGrid">
+                <!-- Dynamically populated via JS -->
+            </div>
+        </main>
+        
+        <footer class="app-footer-credit">
+            <p>BigQuery Release Notes Explorer &bull; Powered by Flask &amp; Atom Feeds</p>
+        </footer>
+    </div>
+
+    <!-- Tweet Composer Modal -->
+    <div class="modal-backdrop hidden" id="tweetModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2>Compose Tweet</h2>
+                <button class="btn-close" id="closeModalBtn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p class="modal-desc">Customize your post before sharing it on X (formerly Twitter):</p>
+                <div class="tweet-composer-area">
+                    <textarea id="tweetContent" rows="4" placeholder="What is happening?"></textarea>
+                    <div class="tweet-composer-meta">
+                        <span id="charCount">0 / 280</span>
+                    </div>
+                </div>
+                
+                <!-- Live X (Twitter) Preview Card -->
+                <div class="twitter-preview-title">Live Preview on X</div>
+                <div class="twitter-post-preview">
+                    <div class="tw-preview-header">
+                        <div class="tw-avatar">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>
+                            </svg>
+                        </div>
+                        <div class="tw-user-info">
+                            <span class="tw-name">Cloud Explorer</span>
+                            <span class="tw-handle">@cloud_explorer</span>
+                        </div>
+                    </div>
+                    <div class="tw-body" id="twPreviewBody">
+                        <!-- Filled in real-time by JS -->
+                    </div>
+                    <!-- Live Rich Card Preview -->
+                    <div class="tw-rich-card" id="twRichCard">
+                        <div class="tw-card-image">
+                            <div class="tw-card-logo">
+                                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M19 3H5C3.9 3 3 3.9 3 5V19C3 20.1 3.9 21 5 21H19C20.1 21 21 20.1 21 19V5C21 3.9 20.1 3 19 3Z" fill="#4285F4"/>
+                                    <path d="M7 10H9V17H7V10ZM13 17H11V7H13V17ZM17 17H15V13H17V17Z" fill="white"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="tw-card-content">
+                            <div class="tw-card-domain">cloud.google.com</div>
+                            <div class="tw-card-title" id="twCardTitle">BigQuery release notes | Google Cloud</div>
+                            <div class="tw-card-desc">Google Cloud documentation release notes detailing updates, features, and deprecations.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancelTweetBtn">Cancel</button>
+                <button class="btn btn-tweet" id="confirmTweetBtn">
+                    <svg viewBox="0 0 24 24" fill="currentColor" class="tweet-icon">
+                        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                    </svg>
+                    <span>Post on X</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- App Script -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
